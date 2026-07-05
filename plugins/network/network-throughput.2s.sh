@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cbar: Shows network upload and download throughput as a compact panel chart.
+# cbar: Shows network upload/download throughput and the local IP address.
 # deps: awk, base64, cat, date, ip, mkdir, tr
 # env: CBAR_NETWORK_INTERFACE
 
@@ -66,6 +66,23 @@ format_bytes() {
       printf "%d B", bytes
     }
   }'
+}
+
+local_ip_for_interface() {
+  local interface="$1"
+  local address=""
+
+  if ! command -v ip >/dev/null 2>&1; then
+    printf '?\n'
+    return
+  fi
+
+  address="$(ip -o -4 addr show dev "${interface}" scope global 2>/dev/null | awk '{ split($4, parts, "/"); print parts[1]; exit }')"
+  if [[ -z "${address}" ]]; then
+    address="$(ip -o -6 addr show dev "${interface}" scope global 2>/dev/null | awk '{ split($4, parts, "/"); print parts[1]; exit }')"
+  fi
+
+  printf '%s\n' "${address:-?}"
 }
 
 level_for_rate() {
@@ -166,6 +183,7 @@ fi
 rx_bytes="$(cat "/sys/class/net/${selected_iface}/statistics/rx_bytes" 2>/dev/null || echo 0)"
 tx_bytes="$(cat "/sys/class/net/${selected_iface}/statistics/tx_bytes" 2>/dev/null || echo 0)"
 operstate="$(cat "/sys/class/net/${selected_iface}/operstate" 2>/dev/null || echo unknown)"
+local_ip="$(local_ip_for_interface "${selected_iface}")"
 
 prev_iface=""
 prev_ts=0
@@ -206,6 +224,7 @@ echo "| image=$(throughput_icon "${rx_history}" "${tx_history}" "${color}")"
 echo "---"
 echo "Network throughput"
 echo "--Interface: ${selected_iface} | disabled=true"
+echo "--Local IP: ${local_ip} | disabled=true"
 echo "--Status: ${status} | disabled=true"
 echo "--Download: $(format_rate "${rx_rate}") | disabled=true"
 echo "--Upload: $(format_rate "${tx_rate}") | disabled=true"

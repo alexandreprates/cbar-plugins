@@ -351,8 +351,8 @@
       "id": "network.network-throughput",
       "name": "Network Throughput",
       "category": "network",
-      "description": "Shows upload and download throughput as a compact panel chart.",
-      "plugin_version": "1.1.0",
+      "description": "Shows upload, download throughput, and the local IP address.",
+      "plugin_version": "1.1.1",
       "path": "plugins/network/network-throughput.2s.sh",
       "download_url": "https://raw.githubusercontent.com/alexandreprates/cbar-plugins/main/plugins/network/network-throughput.2s.sh",
       "install_name": "network-throughput.2s.sh",
@@ -373,8 +373,8 @@
       "env": [
         "CBAR_NETWORK_INTERFACE"
       ],
-      "sha256": "424dc6411f69e97761ad11660b759a53ab96fb2706804d4e942565f47a5cc696",
-      "size_bytes": 6913,
+      "sha256": "fd7d1c0fdcb026c88202c419f319ec05a89060c8ff754e56d4ee1d8725e1bfe6",
+      "size_bytes": 7504,
       "license": "GPL-3.0-only",
       "publisher": "AlexandrePrates",
       "publisher_url": "https://github.com/AlexandrePrates"

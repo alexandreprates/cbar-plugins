@@ -53,7 +53,7 @@ Sports:
 Network:
 
 - `plugins/network/public-ip.5m.sh` shows public and local IP status with copy actions.
-- `plugins/network/network-throughput.2s.sh` shows upload and download throughput.
+- `plugins/network/network-throughput.2s.sh` shows upload, download throughput, and the local IP address.
 - `plugins/network/vpn-status.10s.sh` shows VPN connection status and VPN IP details.
 - `plugins/network/ssh-hosts.30s.sh` shows configured SSH host reachability.
 - `plugins/network/ping.10s.sh` shows latency to a configurable host.
