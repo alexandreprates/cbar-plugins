@@ -1,381 +1,253 @@
 #!/usr/bin/env bash
 # cbar: Displays OpenAI Codex usage limits from local Codex session metadata.
-# deps: python3, sed, tr
-# env: CBAR_CODEX_SHOW_7D, CBAR_CODEX_COLORS, CBAR_CODEX_SHOW_RESET, CBAR_CODEX_SHOW_BARS
+# deps: python3
+# env: CBAR_CODEX_SHOW_SECONDARY, CBAR_CODEX_COLORS, CBAR_CODEX_SHOW_RESET, CBAR_CODEX_SHOW_BARS
+#
+# CBAR_CODEX_SHOW_SECONDARY controls the second rate limit window (when Codex
+# reports one). CBAR_CODEX_SHOW_7D is still accepted as a legacy alias.
 
-SHOW_7D="${CBAR_CODEX_SHOW_7D:-${VAR_SHOW_7D:-true}}"
-COLORS="${CBAR_CODEX_COLORS:-${VAR_COLORS:-true}}"
-SHOW_RESET="${CBAR_CODEX_SHOW_RESET:-${VAR_SHOW_RESET:-true}}"
-SHOW_BARS="${CBAR_CODEX_SHOW_BARS:-${VAR_SHOW_BARS:-true}}"
+set -u
 
-CODEX_ICON="iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAeGVYSWZNTQAqAAAACAAEARoABQAAAAEAAAA+ARsABQAAAAEAAABGASgAAwAAAAEAAgAAh2kABAAAAAEAAABOAAAAAAAAAJAAAAABAAAAkAAAAAEAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAEqADAAQAAAABAAAAEgAAAABIJAr0AAAACXBIWXMAABYlAAAWJQFJUiTwAAADc0lEQVQ4EW2UW2hcVRSGv73PZWaEkqQ3xGjQTm1orFqh3mNRkajtg9AqqDG+9KKRoogP9kUd8aUPgo2CYhovL9I+aEGoaBWlqUV9iLZIUIvGVqmRCkmqtc7lzDnbf5+ZVCrdcObsM2utf631r39vw/nW9lNdlOIBCDfh0lswRGAOYswYWe0jKh2z/w8z5/xRcSGmvgVjn8AEvbgMsmbLxYbCkrvLfsaxExe9RsW0jTKdBar8uRBTHCWIN5Kl0EggaFv1iW3vQxUXyJA03oXaI/PVtYC2uoiLqruJSxtp1DAOBq8KuPUyS105D/6SMfmHo9Z0TM3I6KMKRSWr72V68n5G1yStPN31R4laINQFcnVA72LDM580+XHWsb0/4L6Vlqf7Q56/PST2UUpIWNjAhSs3+1oNnthi4Qg26iFJWN9rGb42ZPiDhKduDPnttGPf0ZRVSy2fHcsYvi5gSuC7j6jfgtpMG1NQXxNSKqzLQcTJOoEMqZqZqqOnw+DUgg8auTviwPGMgeUhM/84+pbKoA5JPY+FMhl3Wpzboicnc0NfQGW8yWxVNIqbtT2WFYvgpzmHVezIlymn1fqlnYZYxeTLT9bZzX6m/fmI5Riq91NqvUM83nCxZe/3KTv2p9gFKfsfiulbYnhJYA1nGVhh2fedQEI/UtfvaVN9QtH3VycyHlZrL37R5OZLDFeohSULTQ564i/HW+LltmWWw9MZ5a52e3mPRAIyh7DShXZ7JjPuEU/bRPZOZZ5QwKebYgavbAmqoQICxd9Rtnx7skUHXqi4QxaTjUnJebupHL1exg6nDK4O6FtsefLDhPd/SKlKQ15TQ9LXyb8d45pgLlivdmN2GSpznVCcIIjK1BO23RTQvcDw5jcpXSXDenERyvdlVTh0jeX3M/DO1+LBk231kyW/UiuulovWs2eGiS94laaYVsUPKuv13YaSEJYvMrwt0Mv1zmR84UCKistpJdJUmvXHea74Sgto64SOyKo9xFKqV+zZowhlTcpP0AtzXFrySsmPSOyPSPU9pksPMGqSFpCvyh9aiq8TxfeSqvRMw/RLVOSP9/ScB2rHaNPUOUM3RftK+Q9IPvhrhPpjWH+N2GV5+nOuEQ3FpUd1lYzgCrvOf414oPnlq7PFuwSkA+nWippEVXyu/RtUqx+zo3Nu3nX+/S9FI1GiDAig5wAAAABJRU5ErkJggg=="
+export SHOW_SECONDARY="${CBAR_CODEX_SHOW_SECONDARY:-${CBAR_CODEX_SHOW_7D:-${VAR_SHOW_7D:-true}}}"
+export COLORS="${CBAR_CODEX_COLORS:-${VAR_COLORS:-true}}"
+export SHOW_RESET="${CBAR_CODEX_SHOW_RESET:-${VAR_SHOW_RESET:-true}}"
+export SHOW_BARS="${CBAR_CODEX_SHOW_BARS:-${VAR_SHOW_BARS:-true}}"
 
-edit_cbar_env_item() {
-  echo "Edit cbar env | bash=/bin/bash param1=-lc param2='mkdir -p \"\$HOME/.config/cbar\" && touch \"\$HOME/.config/cbar/env\" && if command -v cosmic-edit >/dev/null 2>&1; then cosmic-edit \"\$HOME/.config/cbar/env\" >/dev/null 2>&1 & elif command -v xdg-open >/dev/null 2>&1; then xdg-open \"\$HOME/.config/cbar/env\" >/dev/null 2>&1 & fi'"
-}
+EDIT_ENV="Edit cbar env | bash=/bin/bash param1=-lc param2='mkdir -p \"\$HOME/.config/cbar\" && touch \"\$HOME/.config/cbar/env\" && if command -v cosmic-edit >/dev/null 2>&1; then cosmic-edit \"\$HOME/.config/cbar/env\" >/dev/null 2>&1 & elif command -v xdg-open >/dev/null 2>&1; then xdg-open \"\$HOME/.config/cbar/env\" >/dev/null 2>&1 & fi'"
+export EDIT_ENV
 
-show_error() {
-  local message="$1"
-  echo "! | image=${CODEX_ICON}"
-  echo "---"
-  echo "${message}"
-  echo "---"
-  echo "Refresh | refresh=true"
-  edit_cbar_env_item
-  echo "Open Codex Docs | href=https://developers.openai.com/codex"
-  exit 0
-}
-
-SESSION_INFO="$(
-python3 - "${HOME}/.codex/sessions" <<'PY'
-import sys
+python3 -I - "${HOME}/.codex" <<'PY'
+import base64, json, math, os, sys, time
+from datetime import datetime
 from pathlib import Path
 
-sessions_dir = Path(sys.argv[1]).expanduser()
+codex_dir = Path(sys.argv[1])
+env = os.environ
+flag = lambda k: env.get(k, "true") == "true"
+SHOW_SECONDARY, COLORS = flag("SHOW_SECONDARY"), flag("COLORS")
+SHOW_RESET, SHOW_BARS = flag("SHOW_RESET"), flag("SHOW_BARS")
+MAX_SESSIONS = 30  # newest session files searched for rate limit data
+now = time.time()
 
-try:
-    latest = max(
-        (path for path in sessions_dir.rglob("*.jsonl") if path.is_file()),
-        key=lambda path: path.stat().st_mtime,
-    )
-except ValueError:
+CODEX_ICON = "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAeGVYSWZNTQAqAAAACAAEARoABQAAAAEAAAA+ARsABQAAAAEAAABGASgAAwAAAAEAAgAAh2kABAAAAAEAAABOAAAAAAAAAJAAAAABAAAAkAAAAAEAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAEqADAAQAAAABAAAAEgAAAABIJAr0AAAACXBIWXMAABYlAAAWJQFJUiTwAAADc0lEQVQ4EW2UW2hcVRSGv73PZWaEkqQ3xGjQTm1orFqh3mNRkajtg9AqqDG+9KKRoogP9kUd8aUPgo2CYhovL9I+aEGoaBWlqUV9iLZIUIvGVqmRCkmqtc7lzDnbf5+ZVCrdcObsM2utf631r39vw/nW9lNdlOIBCDfh0lswRGAOYswYWe0jKh2z/w8z5/xRcSGmvgVjn8AEvbgMsmbLxYbCkrvLfsaxExe9RsW0jTKdBar8uRBTHCWIN5Kl0EggaFv1iW3vQxUXyJA03oXaI/PVtYC2uoiLqruJSxtp1DAOBq8KuPUyS105D/6SMfmHo9Z0TM3I6KMKRSWr72V68n5G1yStPN31R4laINQFcnVA72LDM580+XHWsb0/4L6Vlqf7Q56/PST2UUpIWNjAhSs3+1oNnthi4Qg26iFJWN9rGb42ZPiDhKduDPnttGPf0ZRVSy2fHcsYvi5gSuC7j6jfgtpMG1NQXxNSKqzLQcTJOoEMqZqZqqOnw+DUgg8auTviwPGMgeUhM/84+pbKoA5JPY+FMhl3Wpzboicnc0NfQGW8yWxVNIqbtT2WFYvgpzmHVezIlymn1fqlnYZYxeTLT9bZzX6m/fmI5Riq91NqvUM83nCxZe/3KTv2p9gFKfsfiulbYnhJYA1nGVhh2fedQEI/UtfvaVN9QtH3VycyHlZrL37R5OZLDFeohSULTQ564i/HW+LltmWWw9MZ5a52e3mPRAIyh7DShXZ7JjPuEU/bRPZOZZ5QwKebYgavbAmqoQICxd9Rtnx7skUHXqi4QxaTjUnJebupHL1exg6nDK4O6FtsefLDhPd/SKlKQ15TQ9LXyb8d45pgLlivdmN2GSpznVCcIIjK1BO23RTQvcDw5jcpXSXDenERyvdlVTh0jeX3M/DO1+LBk231kyW/UiuulovWs2eGiS94laaYVsUPKuv13YaSEJYvMrwt0Mv1zmR84UCKistpJdJUmvXHea74Sgto64SOyKo9xFKqV+zZowhlTcpP0AtzXFrySsmPSOyPSPU9pksPMGqSFpCvyh9aiq8TxfeSqvRMw/RLVOSP9/ScB2rHaNPUOUM3RftK+Q9IPvhrhPpjWH+N2GV5+nOuEQ3FpUd1lYzgCrvOf414oPnlq7PFuwSkA+nWippEVXyu/RtUqx+zo3Nu3nX+/S9FI1GiDAig5wAAAABJRU5ErkJggg=="
+
+
+def footer():
+    print("---")
+    print("Refresh | refresh=true")
+    print(env["EDIT_ENV"])
+
+
+def fail(msg):
+    print(f"! | image={CODEX_ICON}")
+    print("---")
+    print(msg)
+    footer()
+    print("Open Codex Docs | href=https://developers.openai.com/codex")
     sys.exit(0)
 
-print(latest)
-print(int(latest.stat().st_mtime))
-PY
-)"
 
-LATEST_SESSION="$(printf '%s\n' "$SESSION_INFO" | sed -n '1p')"
-SESSION_MTIME="$(printf '%s\n' "$SESSION_INFO" | sed -n '2p')"
+# ---------- read session data ----------
+def parse_ts(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
 
-[ -z "$LATEST_SESSION" ] && show_error "No Codex session files found in ~/.codex/sessions"
-[ ! -f "$LATEST_SESSION" ] && show_error "Latest Codex session file is not accessible"
 
-PARSED="$(
-python3 - "$LATEST_SESSION" "${HOME}/.codex/auth.json" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-session_path = Path(sys.argv[1])
-auth_path = Path(sys.argv[2])
-
-rate_limits = None
-plan_type = ""
-model = ""
-cli_version = ""
-credits = None
-
-try:
-    with session_path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
+def scan_session(path):
+    """Return the last rate limit snapshot in a session file, or None."""
+    found = None
+    meta = {"model": "", "cli_version": ""}
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if '"session_meta"' not in line and '"turn_context"' not in line and '"token_count"' not in line:
                 continue
             try:
                 item = json.loads(line)
             except Exception:
                 continue
-
             payload = item.get("payload") or {}
-            item_type = item.get("type")
-
-            if item_type == "session_meta":
-                cli_version = payload.get("cli_version") or cli_version
-
-            if item_type == "turn_context":
-                model = payload.get("model") or model
-
-            if item_type == "event_msg" and payload.get("type") == "token_count":
+            kind = item.get("type")
+            if kind == "session_meta":
+                meta["cli_version"] = payload.get("cli_version") or meta["cli_version"]
+            elif kind == "turn_context":
+                meta["model"] = payload.get("model") or meta["model"]
+            elif kind == "event_msg" and payload.get("type") == "token_count":
                 rl = payload.get("rate_limits")
                 if isinstance(rl, dict):
-                    rate_limits = rl
-                    plan_type = rl.get("plan_type") or plan_type
-                    credits = rl.get("credits")
+                    found = {"rate_limits": rl, "ts": parse_ts(item.get("timestamp"))}
+    if found:
+        found.update(meta)
+    return found
 
-    if not plan_type and auth_path.exists():
-        try:
-            auth = json.loads(auth_path.read_text(encoding="utf-8"))
-            token = (((auth.get("tokens") or {}).get("access_token")) or "")
-            if token:
-                parts = token.split(".")
-                if len(parts) >= 2:
-                    import base64
-                    payload = parts[1]
-                    payload += "=" * (-len(payload) % 4)
-                    decoded = json.loads(base64.urlsafe_b64decode(payload).decode("utf-8"))
-                    plan_type = (
-                        (((decoded.get("https://api.openai.com/auth") or {}).get("chatgpt_plan_type")) or "")
-                    )
-        except Exception:
-            pass
 
-    if not rate_limits:
-        raise RuntimeError("no token_count rate_limits found")
+sessions_dir = codex_dir / "sessions"
+try:
+    files = sorted(
+        (p for p in sessions_dir.rglob("*.jsonl") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+except OSError:
+    files = []
+if not files:
+    fail("No Codex session files found in ~/.codex/sessions")
 
-    primary = rate_limits.get("primary") or {}
-    secondary = rate_limits.get("secondary") or {}
+# The newest session may not have a token_count yet (e.g. just started); fall back to older ones.
+snapshot = None
+for path in files[:MAX_SESSIONS]:
+    try:
+        snapshot = scan_session(path)
+    except OSError:
+        continue
+    if snapshot:
+        snapshot["ts"] = snapshot["ts"] or path.stat().st_mtime
+        break
+if not snapshot:
+    fail("Could not find Codex rate limits in recent sessions")
 
-    def out(value):
-        print("" if value is None else value)
+rl = snapshot["rate_limits"]
+plan_type = rl.get("plan_type") or ""
+if not plan_type:
+    try:
+        auth = json.loads((codex_dir / "auth.json").read_text(encoding="utf-8"))
+        token = (auth.get("tokens") or {}).get("access_token") or ""
+        part = token.split(".")[1]
+        part += "=" * (-len(part) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(part))
+        plan_type = (claims.get("https://api.openai.com/auth") or {}).get("chatgpt_plan_type") or ""
+    except Exception:
+        pass
 
-    out(primary.get("used_percent", 0))
-    out(primary.get("window_minutes", 0))
-    out(primary.get("resets_at", ""))
-    out(secondary.get("used_percent", 0))
-    out(secondary.get("window_minutes", 0))
-    out(secondary.get("resets_at", ""))
-    out(plan_type)
-    out(model)
-    out(cli_version)
-    out("yes" if isinstance(credits, dict) and credits.get("has_credits") else "no")
-    out("yes" if isinstance(credits, dict) and credits.get("unlimited") else "no")
-    out("" if not isinstance(credits, dict) else credits.get("balance", ""))
-except Exception as exc:
-    sys.stderr.write(str(exc) + "\n")
-    sys.exit(1)
+
+# ---------- windows ----------
+def window_label(minutes):
+    known = {300: "5h", 1440: "24h", 10080: "7d"}
+    if minutes in known:
+        return known[minutes]
+    return f"{minutes // 60}h" if minutes >= 60 and minutes % 60 == 0 else f"{minutes}m"
+
+
+def title_label(minutes):
+    return {1440: "day", 10080: "W"}.get(minutes) or window_label(minutes)
+
+
+def window(key):
+    w = rl.get(key)
+    if not isinstance(w, dict):
+        return None
+    try:
+        minutes = int(w.get("window_minutes") or 0)
+    except (TypeError, ValueError):
+        minutes = 0
+    if minutes <= 0 or w.get("used_percent") is None:
+        return None  # Codex sends null / empty windows when it tracks a single limit
+    reset = w.get("resets_at")
+    try:
+        reset = float(reset) if reset not in (None, "") else None
+    except (TypeError, ValueError):
+        reset = None
+    expired = reset is not None and reset <= now
+    return {
+        "label": window_label(minutes),
+        "title": title_label(minutes),
+        # After the reset, usage recorded before it no longer applies.
+        "pct": 0 if expired else round(float(w["used_percent"])),
+        "reset": reset,
+        "expired": expired,
+    }
+
+
+wins = [w for w in (window("primary"), window("secondary") if SHOW_SECONDARY else None) if w]
+if not wins:
+    fail("Codex session has no rate limit windows")
+
+
+def color(pct):
+    if COLORS and pct >= 90:
+        return "#CC0000"
+    if COLORS and pct >= 70:
+        return "#CC8800"
+    return ""
+
+
+def bar_fill(pct):
+    if COLORS and pct >= 90:
+        return "#f85149"
+    if COLORS and pct >= 70:
+        return "#f59e0b"
+    return "#ffffff"
+
+
+def bars_svg(pcts):
+    rects = []
+    height = 20 if len(pcts) > 1 else 11
+    for r, pct in enumerate(pcts):
+        y = 3 + r * 9
+        filled = 0 if pct <= 0 else max(1, min(10, math.ceil(pct / 10)))
+        for i in range(10):
+            on = i < filled
+            rects.append(
+                f'<rect x="{2 + i * 3.6:.1f}" y="{y}" width="3" height="5" rx="1" '
+                f'fill="{bar_fill(pct) if on else "#ffffff"}" fill-opacity="{1 if on else 0.26}"/>'
+            )
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="{height}" '
+           f'viewBox="0 0 40 {height}">{"".join(rects)}</svg>')
+    return base64.b64encode(svg.encode()).decode()
+
+
+def until(ts):
+    secs = ts - now
+    d, h, m = int(secs // 86400), int(secs % 86400 // 3600), int(secs % 3600 // 60)
+    return f"{d}d {h}h" if d else (f"{h}h {m}m" if h else f"{m}m")
+
+
+def ago(ts):
+    secs = max(int(now - ts), 0)
+    d, h, m = secs // 86400, secs % 86400 // 3600, secs % 3600 // 60
+    return f"{d}d {h}h ago" if d else (f"{h}h {m}m ago" if h else f"{m}m ago")
+
+
+# ---------- output ----------
+pcts = [w["pct"] for w in wins]
+title_color = color(max(pcts))
+color_attr = f" color={title_color}" if title_color else ""
+
+if SHOW_BARS:
+    print(f" | image={bars_svg(pcts)}{color_attr}")
+else:
+    title = " ".join(f"{w['title']}:{w['pct']}%" for w in wins)
+    print(f"{title} | image={CODEX_ICON}{color_attr}")
+
+for w in wins:
+    print("---")
+    c = color(w["pct"])
+    suffix = " (reset)" if w["expired"] else ""
+    print(f"{w['label']}: {w['pct']}%{suffix}" + (f" | color={c}" if c else ""))
+    if SHOW_RESET and w["reset"] and not w["expired"]:
+        print(f"Reset in: {until(w['reset'])} | color=#888888")
+        print(f"Reset at: {datetime.fromtimestamp(w['reset']).strftime('%Y-%m-%d %H:%M')} | color=#888888")
+
+if rl.get("rate_limit_reached_type"):
+    print("---")
+    print(f"Limit reached: {rl['rate_limit_reached_type']} | color=#CC0000")
+
+print("---")
+plan = (plan_type or "unknown").upper()
+print(f"{plan} · {snapshot['model']}" if snapshot["model"] else plan)
+info = f"CLI {snapshot['cli_version']} · " if snapshot["cli_version"] else ""
+print(f"{info}updated {ago(snapshot['ts'])} | color=#888888")
+
+credits = rl.get("credits")
+if isinstance(credits, dict):
+    if credits.get("unlimited"):
+        print("---")
+        print("Credits: unlimited | color=#888888")
+    elif credits.get("has_credits"):
+        print("---")
+        balance = credits.get("balance")
+        print(f"Credits balance: {balance} | color=#888888" if balance not in (None, "") else "Credits: enabled | color=#888888")
+
+footer()
 PY
-)"
-
-[ -z "$PARSED" ] && show_error "Could not parse Codex session rate limits"
-
-UTIL_PRIMARY="$(     printf '%s\n' "$PARSED" | sed -n '1p')"
-WINDOW_PRIMARY="$(   printf '%s\n' "$PARSED" | sed -n '2p')"
-RESET_PRIMARY="$(    printf '%s\n' "$PARSED" | sed -n '3p')"
-UTIL_SECONDARY="$(   printf '%s\n' "$PARSED" | sed -n '4p')"
-WINDOW_SECONDARY="$( printf '%s\n' "$PARSED" | sed -n '5p')"
-RESET_SECONDARY="$(  printf '%s\n' "$PARSED" | sed -n '6p')"
-PLAN_TYPE="$(        printf '%s\n' "$PARSED" | sed -n '7p')"
-MODEL_NAME="$(       printf '%s\n' "$PARSED" | sed -n '8p')"
-CLI_VERSION="$(      printf '%s\n' "$PARSED" | sed -n '9p')"
-HAS_CREDITS="$(      printf '%s\n' "$PARSED" | sed -n '10p')"
-UNLIMITED_CREDITS="$(printf '%s\n' "$PARSED" | sed -n '11p')"
-CREDITS_BALANCE="$(  printf '%s\n' "$PARSED" | sed -n '12p')"
-
-format_pct() {
-  python3 -c "print(round(float('${1:-0}')))" 2>/dev/null || echo "0"
-}
-
-window_label() {
-  local minutes="${1:-0}"
-  case "$minutes" in
-    300) echo "5h" ;;
-    10080) echo "7d" ;;
-    1440) echo "24h" ;;
-    *) python3 -c "m=int('${minutes:-0}'); print(f'{m}m' if m < 60 else (f'{m//60}h' if m % 60 == 0 else f'{m}m'))" 2>/dev/null || echo "${minutes}m" ;;
-  esac
-}
-
-title_window_label() {
-  local minutes="${1:-0}"
-  case "$minutes" in
-    1440) echo "day" ;;
-    10080) echo "W" ;;
-    *) window_label "$minutes" ;;
-  esac
-}
-
-PLAN_LABEL="$(printf '%s' "${PLAN_TYPE:-unknown}" | tr '[:lower:]' '[:upper:]')"
-PRIMARY_LABEL="$(window_label "$WINDOW_PRIMARY")"
-SECONDARY_LABEL="$(window_label "$WINDOW_SECONDARY")"
-TITLE_PRIMARY_LABEL="$(title_window_label "$WINDOW_PRIMARY")"
-TITLE_SECONDARY_LABEL="$(title_window_label "$WINDOW_SECONDARY")"
-PCT_PRIMARY="$(format_pct "$UTIL_PRIMARY")"
-PCT_SECONDARY="$(format_pct "$UTIL_SECONDARY")"
-
-time_until_epoch() {
-  local ts="$1"
-  [ -z "$ts" ] && echo "?" && return
-  python3 -c "
-from datetime import datetime, timezone
-try:
-    reset = datetime.fromtimestamp(float('${ts}'), tz=timezone.utc)
-    now = datetime.now(timezone.utc)
-    diff = reset - now
-    secs = diff.total_seconds()
-    if secs <= 0:
-        print('now')
-    else:
-        days = int(secs // 86400)
-        hours = int((secs % 86400) // 3600)
-        mins = int((secs % 3600) // 60)
-        if days > 0:
-            print(f'{days}d {hours}h')
-        elif hours > 0:
-            print(f'{hours}h {mins}m')
-        else:
-            print(f'{mins}m')
-except Exception:
-    print('?')
-" 2>/dev/null || echo "?"
-}
-
-format_reset_local() {
-  local ts="$1"
-  [ -z "$ts" ] && echo "?" && return
-  python3 -c "
-from datetime import datetime
-try:
-    print(datetime.fromtimestamp(float('${ts}')).strftime('%Y-%m-%d %H:%M'))
-except Exception:
-    print('?')
-" 2>/dev/null || echo "?"
-}
-
-time_since_epoch() {
-  local ts="$1"
-  [ -z "$ts" ] && echo "?" && return
-  python3 -c "
-from datetime import datetime, timezone
-try:
-    then = datetime.fromtimestamp(float('${ts}'), tz=timezone.utc)
-    now = datetime.now(timezone.utc)
-    secs = max(int((now - then).total_seconds()), 0)
-    days = secs // 86400
-    hours = (secs % 86400) // 3600
-    mins = (secs % 3600) // 60
-    if days > 0:
-        print(f'{days}d {hours}h ago')
-    elif hours > 0:
-        print(f'{hours}h {mins}m ago')
-    else:
-        print(f'{mins}m ago')
-except Exception:
-    print('?')
-" 2>/dev/null || echo "?"
-}
-
-color_for_pct() {
-  local pct=$1
-  if [ "$COLORS" = "true" ]; then
-    [ "$pct" -ge 90 ] 2>/dev/null && echo "#CC0000" && return
-    [ "$pct" -ge 70 ] 2>/dev/null && echo "#CC8800" && return
-  fi
-  echo ""
-}
-
-make_usage_svg() {
-  local pct1="${1:-0}" pct2="${2:-0}"
-  local use_colors="${COLORS:-true}"
-  python3 -c "
-import base64
-import math
-
-p1 = min(max(int(round(${pct1})), 0), 100)
-p2 = min(max(int(round(${pct2})), 0), 100)
-use_colors = '${use_colors}' == 'true'
-
-def fill_for(pct):
-    if use_colors and pct >= 90:
-        return '#f85149'
-    if use_colors and pct >= 70:
-        return '#f59e0b'
-    return '#ffffff'
-
-def row(y, pct):
-    filled = 0 if pct <= 0 else max(1, min(10, math.ceil(pct / 10)))
-    blocks = []
-    for index in range(10):
-        active = index < filled
-        color = fill_for(pct) if active else '#ffffff'
-        opacity = '1' if active else '0.26'
-        x = 2 + (index * 3.6)
-        blocks.append(
-            f'<rect x=\"{x}\" y=\"{y}\" width=\"3\" height=\"5\" rx=\"1\" '
-            f'fill=\"{color}\" fill-opacity=\"{opacity}\"/>'
-        )
-    return ''.join(blocks)
-
-svg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\" viewBox=\"0 0 40 20\">
-{row(3, p1)}
-{row(12, p2)}
-</svg>'''
-
-print(base64.b64encode(svg.encode('utf-8')).decode())
-" 2>/dev/null
-}
-
-COLOR_PRIMARY="$(color_for_pct "$PCT_PRIMARY")"
-COLOR_SECONDARY="$(color_for_pct "$PCT_SECONDARY")"
-
-title_color() {
-  local c1="$1" c2="$2"
-  [ "$c1" = "#CC0000" ] || [ "$c2" = "#CC0000" ] && echo "#CC0000" && return
-  [ "$c1" = "#CC8800" ] || [ "$c2" = "#CC8800" ] && echo "#CC8800" && return
-  echo ""
-}
-
-if [ "$SHOW_7D" = "true" ]; then
-  TITLE_COLOR="$(title_color "$COLOR_PRIMARY" "$COLOR_SECONDARY")"
-  TITLE="${TITLE_PRIMARY_LABEL}:${PCT_PRIMARY}% ${TITLE_SECONDARY_LABEL}:${PCT_SECONDARY}%"
-else
-  TITLE_COLOR="$COLOR_PRIMARY"
-  TITLE="${TITLE_PRIMARY_LABEL}:${PCT_PRIMARY}%"
-fi
-
-if [ "$SHOW_BARS" = "true" ]; then
-  BAR_ICON="$(make_usage_svg "$PCT_PRIMARY" "$PCT_SECONDARY")"
-  if [ -n "$TITLE_COLOR" ]; then
-    echo " | image=${BAR_ICON} color=${TITLE_COLOR}"
-  else
-    echo " | image=${BAR_ICON}"
-  fi
-else
-  if [ -n "$TITLE_COLOR" ]; then
-    echo "${TITLE} | image=${CODEX_ICON} color=${TITLE_COLOR}"
-  else
-    echo "${TITLE} | image=${CODEX_ICON}"
-  fi
-fi
-
-echo "---"
-if [ -n "$COLOR_PRIMARY" ]; then
-  echo "${PRIMARY_LABEL}: ${PCT_PRIMARY}% | color=${COLOR_PRIMARY}"
-else
-  echo "${PRIMARY_LABEL}: ${PCT_PRIMARY}%"
-fi
-if [ "$SHOW_RESET" = "true" ] && [ -n "$RESET_PRIMARY" ]; then
-  echo "Reset in: $(time_until_epoch "$RESET_PRIMARY") | color=#888888"
-  echo "Reset at: $(format_reset_local "$RESET_PRIMARY") | color=#888888"
-fi
-
-echo "---"
-
-if [ -n "$COLOR_SECONDARY" ]; then
-  echo "${SECONDARY_LABEL}: ${PCT_SECONDARY}% | color=${COLOR_SECONDARY}"
-else
-  echo "${SECONDARY_LABEL}: ${PCT_SECONDARY}%"
-fi
-if [ "$SHOW_RESET" = "true" ] && [ -n "$RESET_SECONDARY" ]; then
-  echo "Reset in: $(time_until_epoch "$RESET_SECONDARY") | color=#888888"
-  echo "Reset at: $(format_reset_local "$RESET_SECONDARY") | color=#888888"
-fi
-
-echo "---"
-if [ -n "$MODEL_NAME" ]; then
-  echo "${PLAN_LABEL:-UNKNOWN} · ${MODEL_NAME}"
-else
-  echo "${PLAN_LABEL:-UNKNOWN}"
-fi
-if [ -n "$CLI_VERSION" ]; then
-  echo "CLI ${CLI_VERSION} · updated $(time_since_epoch "$SESSION_MTIME") | color=#888888"
-else
-  echo "Updated $(time_since_epoch "$SESSION_MTIME") | color=#888888"
-fi
-
-if [ "$UNLIMITED_CREDITS" = "yes" ]; then
-  echo "---"
-  echo "Credits: unlimited | color=#888888"
-elif [ "$HAS_CREDITS" = "yes" ]; then
-  echo "---"
-  if [ -n "$CREDITS_BALANCE" ]; then
-    echo "Credits balance: ${CREDITS_BALANCE} | color=#888888"
-  else
-    echo "Credits: enabled | color=#888888"
-  fi
-fi
-
-echo "---"
-echo "Refresh | refresh=true"
-edit_cbar_env_item
