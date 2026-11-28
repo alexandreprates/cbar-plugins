@@ -63,6 +63,7 @@ Developer:
 - `plugins/dev/docker-health.10s.sh` shows Docker daemon and container health.
 - `plugins/dev/github-notifications.1m.sh` shows GitHub notifications with an unread badge.
 - `plugins/dev/kubernetes-context.30s.sh` shows Kubernetes context and namespace status.
+- `plugins/dev/claude_code.1m.sh` shows Claude Code 5h / 7d plan usage bars and token totals; its popup sets up the Claude Code status line bridge it reads from.
 - `plugins/dev/openai_codex.5m.sh` shows OpenAI Codex usage limits from local session metadata.
 
 Productivity:
