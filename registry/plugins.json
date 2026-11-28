@@ -566,7 +566,7 @@
       "name": "OpenAI Codex Usage",
       "category": "dev",
       "description": "Displays OpenAI Codex usage limits from local Codex session metadata.",
-      "plugin_version": "1.1.0",
+      "plugin_version": "1.2.0",
       "path": "plugins/dev/openai_codex.5m.sh",
       "download_url": "https://raw.githubusercontent.com/alexandreprates/cbar-plugins/main/plugins/dev/openai_codex.5m.sh",
       "install_name": "openai_codex.5m.sh",
@@ -576,18 +576,17 @@
         "en"
       ],
       "dependencies": [
-        "python3",
-        "sed",
-        "tr"
+        "python3"
       ],
       "env": [
-        "CBAR_CODEX_SHOW_7D",
+        "CBAR_CODEX_SHOW_SECONDARY",
         "CBAR_CODEX_COLORS",
         "CBAR_CODEX_SHOW_RESET",
-        "CBAR_CODEX_SHOW_BARS"
+        "CBAR_CODEX_SHOW_BARS",
+        "CBAR_CODEX_SHOW_7D"
       ],
-      "sha256": "9dc6f90bf394c5d578cd11e494f6f2c57e1cf3553c8ed5786114bfd8bb2e9435",
-      "size_bytes": 13208,
+      "sha256": "87c0eeca39195cc2fc8e79d3f66280d8f6f05ba740b996de5117a38e53550ee4",
+      "size_bytes": 10172,
       "license": "GPL-3.0-only",
       "publisher": "AlexandrePrates",
       "publisher_url": "https://github.com/AlexandrePrates"
