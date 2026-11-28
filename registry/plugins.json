@@ -562,6 +562,36 @@
       "publisher_url": "https://github.com/AlexandrePrates"
     },
     {
+      "id": "dev.claude-code",
+      "name": "Claude Code Usage",
+      "category": "dev",
+      "description": "Displays Claude Code plan usage limits and token consumption from the Claude Code status line.",
+      "plugin_version": "1.0.0",
+      "path": "plugins/dev/claude_code.1m.sh",
+      "download_url": "https://raw.githubusercontent.com/alexandreprates/cbar-plugins/main/plugins/dev/claude_code.1m.sh",
+      "install_name": "claude_code.1m.sh",
+      "interval": "1m",
+      "language": "bash",
+      "languages": [
+        "en"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "env": [
+        "CBAR_CLAUDE_SHOW_7D",
+        "CBAR_CLAUDE_COLORS",
+        "CBAR_CLAUDE_SHOW_RESET",
+        "CBAR_CLAUDE_SHOW_BARS",
+        "CBAR_CLAUDE_SHOW_TOKENS"
+      ],
+      "sha256": "06c42dbd0db9f1671e36180809a520bc9962aa665ebf1c63ed1920dcafd4fff5",
+      "size_bytes": 13852,
+      "license": "GPL-3.0-only",
+      "publisher": "AlexandrePrates",
+      "publisher_url": "https://github.com/AlexandrePrates"
+    },
+    {
       "id": "dev.openai-codex",
       "name": "OpenAI Codex Usage",
       "category": "dev",
